@@ -1,69 +1,98 @@
-import Image from "next/image";
+import { getDashboardSummary } from '@/services/dashboardService';
 
-export default function Home() {
+export default async function Dashboard() {
+  // ดึงข้อมูลผ่าน Service
+  const { products, orders } = await getDashboardSummary();
+
+  const lowStockProducts = products.filter(p => p.stock_quantity <= p.low_stock_threshold);
+  const pendingOrders = orders.filter(o => o.status === 'Pending');
+  const totalSales = orders.reduce((sum, order) => sum + order.total_amount, 0);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="p-8">
+      <div className="max-w-6xl mx-auto space-y-8">
+        
+        <header>
+          <h1 className="text-3xl font-bold text-gray-900">Inventory Dashboard</h1>
+          <p className="text-gray-500 mt-2">ระบบจัดการสต็อกและติดตามออเดอร์ (Internal Tool MVP)</p>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+            <h3 className="text-gray-500 text-sm font-medium">ยอดขายรวม</h3>
+            <p className="text-3xl font-bold text-green-600 mt-2">฿{totalSales.toLocaleString()}</p>
+          </div>
+          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+            <h3 className="text-gray-500 text-sm font-medium">ออเดอร์รอจัดส่ง (Pending)</h3>
+            <p className="text-3xl font-bold text-blue-600 mt-2">{pendingOrders.length} รายการ</p>
+          </div>
+          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+            <h3 className="text-gray-500 text-sm font-medium">สินค้าใกล้หมดสต็อก</h3>
+            <p className="text-3xl font-bold text-red-600 mt-2">{lowStockProducts.length} รายการ</p>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-gray-200 bg-red-50">
+              <h2 className="text-lg font-bold text-red-800">สินค้าที่ต้องเติมสต็อก</h2>
+            </div>
+            <div className="p-0">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-600 text-sm border-b">
+                    <th className="p-4 font-medium">ชื่อสินค้า</th>
+                    <th className="p-4 font-medium">SKU</th>
+                    <th className="p-4 font-medium">คงเหลือ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lowStockProducts.map((product) => (
+                    <tr key={product.id} className="border-b last:border-0 hover:bg-gray-50">
+                      <td className="p-4 font-medium text-gray-900">{product.name}</td>
+                      <td className="p-4 text-gray-500">{product.sku}</td>
+                      <td className="p-4 text-red-600 font-bold">{product.stock_quantity}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-gray-200 bg-blue-50">
+              <h2 className="text-lg font-bold text-blue-800">ออเดอร์ล่าสุด</h2>
+            </div>
+            <div className="p-0">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-600 text-sm border-b">
+                    <th className="p-4 font-medium">ลูกค้า</th>
+                    <th className="p-4 font-medium">ยอดรวม</th>
+                    <th className="p-4 font-medium">สถานะ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders?.map((order) => (
+                    <tr key={order.id} className="border-b last:border-0 hover:bg-gray-50">
+                      <td className="p-4 font-medium text-gray-900">{order.customer_name}</td>
+                      <td className="p-4 text-gray-500">฿{order.total_amount.toLocaleString()}</td>
+                      <td className="p-4">
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                          order.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'
+                        }`}>
+                          {order.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </main>
+
+      </div>
     </div>
   );
 }
